@@ -22,6 +22,7 @@ const AllTasks = () => {
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [allTasks, setAllTasks] = useState<Task[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchTasks = async () => {
@@ -35,6 +36,8 @@ const AllTasks = () => {
         setAllTasks(tasks.tasks);
       } catch (error) {
         console.error('Failed to fetch tasks: ', error);
+      } finally {
+        setIsLoading(false);
       }
     };
 
@@ -188,15 +191,22 @@ const AllTasks = () => {
       </div>
 
       <ul className="flex flex-col gap-6">
-        {filteredTasks.map((item) => (
-          <TaskItem
-            key={item.id}
-            onToggle={() => toggleTask(item.id)}
-            onDelete={() => deleteTask(item.id)}
-            title={item.title}
-            completed={item.completed}
-          />
-        ))}
+        {isLoading ? (
+          <>
+            <h2>Loading tasks...</h2>
+            <svg className="mr-3 size-5 animate-spin" viewBox="0 0 24 24" />
+          </>
+        ) : (
+          filteredTasks.map((item) => (
+            <TaskItem
+              key={item.id}
+              onToggle={() => toggleTask(item.id)}
+              onDelete={() => deleteTask(item.id)}
+              title={item.title}
+              completed={item.completed}
+            />
+          ))
+        )}
       </ul>
     </div>
   );
