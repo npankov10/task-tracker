@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Clipboard, Plus } from 'lucide-react';
 import { Header } from './Header';
 import { Button } from './ui/button';
 import TaskItem from './TaskItem';
@@ -24,6 +24,8 @@ const AllTasks = () => {
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
 
   useEffect(() => {
     const fetchTasks = async () => {
@@ -51,6 +53,7 @@ const AllTasks = () => {
   const activeTasks = allTasks.filter((task) => !task.completed).length;
 
   const toggleTask = async (id: number) => {
+    setActionError(null);
     try {
       const task = allTasks.find((task) => task.id === id);
       if (!task) {
@@ -74,6 +77,7 @@ const AllTasks = () => {
         ),
       );
     } catch (error) {
+      setActionError(`The task status can't be changed`);
       console.error('Failed to update the task: ', error);
     }
   };
@@ -84,7 +88,9 @@ const AllTasks = () => {
   ) => {
     event.preventDefault();
     const title = task.trim();
-    if (!title) return;
+    if (!title || isAdding) return;
+    setActionError(null);
+    setIsAdding(true);
 
     try {
       const response = await fetch('http://localhost:3001/tasks', {
@@ -104,11 +110,15 @@ const AllTasks = () => {
 
       setNewTaskTitle('');
     } catch (error) {
+      setActionError(`The task can't be added`);
       console.error('Failed to add the task: ', error);
+    } finally {
+      setIsAdding(false);
     }
   };
 
   const deleteTask = async (id: number) => {
+    setActionError(null);
     try {
       const response = await fetch(`http://localhost:3001/tasks/${id}`, {
         method: 'DELETE',
@@ -118,6 +128,7 @@ const AllTasks = () => {
       }
       setAllTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
     } catch (error) {
+      setActionError('Failed to delete the task');
       console.error('Failed to delete the task: ', error);
     }
   };
@@ -156,9 +167,10 @@ const AllTasks = () => {
           <Button
             type="submit"
             className="w-full px-4 py-5 cursor-pointer"
-            variant="secondary">
+            variant="secondary"
+            disabled={isAdding}>
             <Plus />
-            Add task
+            {isAdding ? `Adding task...` : `Add task`}
           </Button>
         </form>
       </div>
@@ -197,6 +209,26 @@ const AllTasks = () => {
           <li>Loading tasks...</li>
         ) : error ? (
           <li className="text-red-500">{error}</li>
+        ) : filteredTasks.length === 0 ? (
+          filter === 'all' ? (
+            <div className="flex flex-col items-center gap-4">
+              <Clipboard size={35} />
+              <h2 className="text-center">
+                No tasks yet. <br />
+                Add your first task.
+              </h2>
+            </div>
+          ) : filter === 'active' ? (
+            <div className="flex flex-col items-center gap-4">
+              <Clipboard size={35} />
+              <h2 className="text-center">No active tasks.</h2>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-4">
+              <Clipboard size={35} />
+              <h2 className="text-center">No completed tasks yet.</h2>
+            </div>
+          )
         ) : (
           filteredTasks.map((item) => (
             <TaskItem
@@ -208,6 +240,7 @@ const AllTasks = () => {
             />
           ))
         )}
+        {actionError && <li className="text-red-500">{actionError}</li>}
       </ul>
     </div>
   );
