@@ -23,6 +23,7 @@ const AllTasks = () => {
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchTasks = async () => {
@@ -35,6 +36,7 @@ const AllTasks = () => {
         const tasks: TaskResponse = await response.json();
         setAllTasks(tasks.tasks);
       } catch (error) {
+        setError('Failed to load tasks. Please try again later.');
         console.error('Failed to fetch tasks: ', error);
       } finally {
         setIsLoading(false);
@@ -192,10 +194,9 @@ const AllTasks = () => {
 
       <ul className="flex flex-col gap-6">
         {isLoading ? (
-          <>
-            <h2>Loading tasks...</h2>
-            <svg className="mr-3 size-5 animate-spin" viewBox="0 0 24 24" />
-          </>
+          <li>Loading tasks...</li>
+        ) : error ? (
+          <li className="text-red-500">{error}</li>
         ) : (
           filteredTasks.map((item) => (
             <TaskItem
