@@ -4,6 +4,7 @@ import { Button } from './ui/button';
 import TaskItem from './TaskItem';
 import { useEffect, useState } from 'react';
 import { Input } from './ui/input';
+import { Textarea } from './ui/textarea';
 
 type TaskFilter = 'all' | 'active' | 'completed';
 const filterItems: TaskFilter[] = ['all', 'active', 'completed'];
@@ -20,12 +21,14 @@ type TaskResponse = {
 
 const AllTasks = () => {
   const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskDesc, setNewTaskDesc] = useState('');
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+  const [pendingIds, setPendingIds] = useState<number[]>([]);
 
   useEffect(() => {
     const fetchTasks = async () => {
@@ -53,7 +56,16 @@ const AllTasks = () => {
   const activeTasks = allTasks.filter((task) => !task.completed).length;
 
   const toggleTask = async (id: number) => {
+    if (pendingIds.includes(id)) {
+      console.log(`Task already has a pending request`);
+      return;
+    }
     setActionError(null);
+
+    setPendingIds((prev) => {
+      return [...prev, id];
+    });
+
     try {
       const task = allTasks.find((task) => task.id === id);
       if (!task) {
@@ -79,16 +91,32 @@ const AllTasks = () => {
     } catch (error) {
       setActionError(`The task status can't be changed`);
       console.error('Failed to update the task: ', error);
+    } finally {
+      setPendingIds((prev) => {
+        return prev.filter((item) => {
+          return item !== id;
+        });
+      });
     }
   };
 
   const addTask = async (
     event: React.SyntheticEvent<HTMLFormElement>,
     task: string,
+    desc: string,
   ) => {
     event.preventDefault();
     const title = task.trim();
-    if (!title || isAdding) return;
+    const description = desc.trim();
+    if (
+      !title ||
+      !description ||
+      isAdding ||
+      title.length > 100 ||
+      description.length > 500
+    )
+      return;
+
     setActionError(null);
     setIsAdding(true);
 
@@ -98,7 +126,7 @@ const AllTasks = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ projectId: 1, title, description: title }),
+        body: JSON.stringify({ projectId: 1, title, description }),
       });
       if (!response.ok) {
         throw new Error(`HTTP Error: ${response.status}`);
@@ -109,6 +137,7 @@ const AllTasks = () => {
       });
 
       setNewTaskTitle('');
+      setNewTaskDesc('');
     } catch (error) {
       setActionError(`The task can't be added`);
       console.error('Failed to add the task: ', error);
@@ -118,7 +147,16 @@ const AllTasks = () => {
   };
 
   const deleteTask = async (id: number) => {
+    if (pendingIds.includes(id)) {
+      console.log(`Task already has a pending request`);
+      return;
+    }
+
     setActionError(null);
+    setPendingIds((prev) => {
+      return [...prev, id];
+    });
+
     try {
       const response = await fetch(`http://localhost:3001/tasks/${id}`, {
         method: 'DELETE',
@@ -130,6 +168,12 @@ const AllTasks = () => {
     } catch (error) {
       setActionError('Failed to delete the task');
       console.error('Failed to delete the task: ', error);
+    } finally {
+      setPendingIds((prev) => {
+        return prev.filter((item) => {
+          return item !== id;
+        });
+      });
     }
   };
 
@@ -159,10 +203,22 @@ const AllTasks = () => {
         </div>
         <form
           className="w-full flex flex-col items-end gap-4"
-          onSubmit={(event) => addTask(event, newTaskTitle)}>
+          onSubmit={(event) => addTask(event, newTaskTitle, newTaskDesc)}>
           <Input
+            minLength={1}
+            maxLength={100}
             value={newTaskTitle}
             onChange={(e) => setNewTaskTitle(e.target.value)}
+            placeholder="Task"
+            required
+          />
+          <Textarea
+            minLength={1}
+            maxLength={500}
+            value={newTaskDesc}
+            onChange={(e) => setNewTaskDesc(e.target.value)}
+            placeholder="Description"
+            required
           />
           <Button
             type="submit"
@@ -237,6 +293,7 @@ const AllTasks = () => {
               onDelete={() => deleteTask(item.id)}
               title={item.title}
               completed={item.completed}
+              isPending={pendingIds.includes(item.id)}
             />
           ))
         )}
