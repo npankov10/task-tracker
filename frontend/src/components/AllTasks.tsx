@@ -5,9 +5,20 @@ import TaskItem from './TaskItem';
 import { useEffect, useState } from 'react';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
 
 type TaskFilter = 'all' | 'active' | 'completed';
+type TaskPriorities = 'low' | 'medium' | 'high';
 const filterItems: TaskFilter[] = ['all', 'active', 'completed'];
+const priorityItems: TaskPriorities[] = ['low', 'medium', 'high'];
 
 type Task = {
   id: number;
@@ -29,6 +40,7 @@ const AllTasks = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [pendingIds, setPendingIds] = useState<number[]>([]);
+  const [priority, setPriority] = useState<TaskPriorities>('medium');
 
   useEffect(() => {
     const fetchTasks = async () => {
@@ -104,6 +116,7 @@ const AllTasks = () => {
     event: React.SyntheticEvent<HTMLFormElement>,
     task: string,
     desc: string,
+    priority: TaskPriorities,
   ) => {
     event.preventDefault();
     const title = task.trim();
@@ -126,7 +139,12 @@ const AllTasks = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ projectId: 1, title, description }),
+        body: JSON.stringify({
+          projectId: 1,
+          title,
+          description,
+          priority,
+        }),
       });
       if (!response.ok) {
         throw new Error(`HTTP Error: ${response.status}`);
@@ -138,6 +156,7 @@ const AllTasks = () => {
 
       setNewTaskTitle('');
       setNewTaskDesc('');
+      setPriority('medium');
     } catch (error) {
       setActionError(`The task can't be added`);
       console.error('Failed to add the task: ', error);
@@ -203,7 +222,9 @@ const AllTasks = () => {
         </div>
         <form
           className="w-full flex flex-col items-end gap-4"
-          onSubmit={(event) => addTask(event, newTaskTitle, newTaskDesc)}>
+          onSubmit={(event) =>
+            addTask(event, newTaskTitle, newTaskDesc, priority)
+          }>
           <Input
             minLength={1}
             maxLength={100}
@@ -220,6 +241,31 @@ const AllTasks = () => {
             placeholder="Description"
             required
           />
+          <Select
+            value={priority.charAt(0).toUpperCase() + priority.slice(1)}
+            onValueChange={(value) => {
+              if (value === 'low' || value === 'medium' || value === 'high') {
+                setPriority(value);
+              }
+            }}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Priority</SelectLabel>
+                {priorityItems.map((item) => {
+                  const displayItem =
+                    item.charAt(0).toUpperCase() + item.slice(1);
+                  return (
+                    <SelectItem key={item} value={item}>
+                      {displayItem}
+                    </SelectItem>
+                  );
+                })}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
           <Button
             type="submit"
             className="w-full px-4 py-5 cursor-pointer"
