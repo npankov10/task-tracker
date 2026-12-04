@@ -24,6 +24,8 @@ type Task = {
   id: number;
   title: string;
   completed: boolean;
+  description: string;
+  priority: string;
 };
 
 type TaskResponse = {
@@ -338,6 +340,8 @@ const AllTasks = () => {
               onToggle={() => toggleTask(item.id)}
               onDelete={() => deleteTask(item.id)}
               title={item.title}
+              description={item.description}
+              priority={item.priority}
               completed={item.completed}
               isPending={pendingIds.includes(item.id)}
             />
