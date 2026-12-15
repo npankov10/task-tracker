@@ -16,7 +16,7 @@ import {
 } from './ui/select';
 
 type TaskFilter = 'all' | 'active' | 'completed';
-type TaskPriorities = 'low' | 'medium' | 'high';
+export type TaskPriorities = 'low' | 'medium' | 'high';
 const filterItems: TaskFilter[] = ['all', 'active', 'completed'];
 const priorityItems: TaskPriorities[] = ['low', 'medium', 'high'];
 
@@ -25,7 +25,7 @@ type Task = {
   title: string;
   completed: boolean;
   description: string;
-  priority: string;
+  priority: TaskPriorities;
 };
 
 type TaskResponse = {
@@ -167,6 +167,47 @@ const AllTasks = () => {
     }
   };
 
+  const updateTask = async (
+    id: number,
+    title: string,
+    description: string,
+    priority: TaskPriorities,
+  ) => {
+    if (pendingIds.includes(id)) {
+      console.log(`Task already has a pending request`);
+      return;
+    }
+
+    setPendingIds((prev) => {
+      return [...prev, id];
+    });
+
+    setActionError(null);
+    try {
+      const response = await fetch(`http://localhost:3001/tasks/${id}`, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        method: 'PATCH',
+        body: JSON.stringify({ title, description, priority }),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP Error: ${response.status}`);
+      }
+      const data = await response.json();
+      console.log(data);
+    } catch (error) {
+      setActionError('Failed to update the task');
+      console.error('Failed to update the task: ', error);
+    } finally {
+      setPendingIds((prev) => {
+        return prev.filter((item) => {
+          return item !== id;
+        });
+      });
+    }
+  };
+
   const deleteTask = async (id: number) => {
     if (pendingIds.includes(id)) {
       console.log(`Task already has a pending request`);
@@ -244,13 +285,13 @@ const AllTasks = () => {
             required
           />
           <Select
-            value={priority.charAt(0).toUpperCase() + priority.slice(1)}
+            value={priority}
             onValueChange={(value) => {
               if (value === 'low' || value === 'medium' || value === 'high') {
                 setPriority(value);
               }
             }}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="w-full capitalize">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -344,6 +385,10 @@ const AllTasks = () => {
               priority={item.priority}
               completed={item.completed}
               isPending={pendingIds.includes(item.id)}
+              priorityItems={priorityItems}
+              onUpdate={(title, description, priority) =>
+                updateTask(item.id, title, description, priority)
+              }
             />
           ))
         )}
