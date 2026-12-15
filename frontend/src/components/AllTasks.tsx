@@ -195,7 +195,9 @@ const AllTasks = () => {
         throw new Error(`HTTP Error: ${response.status}`);
       }
       const data = await response.json();
-      console.log(data);
+      setAllTasks((prevTasks) =>
+        prevTasks.map((task) => (task.id === id ? data.updatedTask : task)),
+      );
     } catch (error) {
       setActionError('Failed to update the task');
       console.error('Failed to update the task: ', error);
