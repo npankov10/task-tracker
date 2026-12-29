@@ -175,7 +175,7 @@ const AllTasks = () => {
   ) => {
     if (pendingIds.includes(id)) {
       console.log(`Task already has a pending request`);
-      return;
+      return false;
     }
 
     setPendingIds((prev) => {
@@ -198,9 +198,11 @@ const AllTasks = () => {
       setAllTasks((prevTasks) =>
         prevTasks.map((task) => (task.id === id ? data.updatedTask : task)),
       );
+      return true;
     } catch (error) {
       setActionError('Failed to update the task');
       console.error('Failed to update the task: ', error);
+      return false;
     } finally {
       setPendingIds((prev) => {
         return prev.filter((item) => {

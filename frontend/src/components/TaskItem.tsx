@@ -30,7 +30,7 @@ type TaskItemProps = {
     title: string,
     description: string,
     priority: TaskPriorities,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
 };
 
 const TaskItem = ({
@@ -68,8 +68,10 @@ const TaskItem = ({
     if (!hasChanges || !isValid || isPending || editPriority === null) {
       return;
     }
-    await onUpdate(editTitle, editDescription, editPriority);
-    setIsEditing(false);
+    const result = await onUpdate(editTitle, editDescription, editPriority);
+    if (result) {
+      setIsEditing(false);
+    }
   };
 
   return (
