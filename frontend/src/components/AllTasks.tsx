@@ -32,17 +32,29 @@ type TaskResponse = {
   tasks: Task[];
 };
 
+type ProjectType = {
+  id: number;
+  name: string;
+};
+
+type ProjectResponse = {
+  projects: ProjectType[];
+};
+
 const AllTasks = () => {
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskDesc, setNewTaskDesc] = useState('');
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isProjectsLoading, setIsProjectsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [pendingIds, setPendingIds] = useState<number[]>([]);
   const [priority, setPriority] = useState<TaskPriorities>('medium');
+  const [projects, setProjects] = useState<ProjectType[]>([]);
 
   useEffect(() => {
     const fetchTasks = async () => {
@@ -62,7 +74,25 @@ const AllTasks = () => {
       }
     };
 
+    const getProjects = async () => {
+      try {
+        const response = await fetch('http://localhost:3001/projects');
+        if (!response.ok) {
+          throw new Error(`HTTP Error: ${response.status}`);
+        }
+
+        const projects: ProjectResponse = await response.json();
+        setProjects(projects.projects);
+      } catch (error) {
+        setProjectsError('Failed to load projects. Please try again later.');
+        console.error('Failed to fetch projects: ', error);
+      } finally {
+        setIsProjectsLoading(false);
+      }
+    };
+
     fetchTasks();
+    getProjects();
   }, []);
 
   const totalTasks = allTasks.length;
