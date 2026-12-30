@@ -55,6 +55,7 @@ const AllTasks = () => {
   const [pendingIds, setPendingIds] = useState<number[]>([]);
   const [priority, setPriority] = useState<TaskPriorities>('medium');
   const [projects, setProjects] = useState<ProjectType[]>([]);
+  const [projectId, setProjectId] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchTasks = async () => {
@@ -83,6 +84,7 @@ const AllTasks = () => {
 
         const projects: ProjectResponse = await response.json();
         setProjects(projects.projects);
+        console.log(projects.projects);
       } catch (error) {
         setProjectsError('Failed to load projects. Please try again later.');
         console.error('Failed to fetch projects: ', error);
@@ -285,6 +287,8 @@ const AllTasks = () => {
     }
   });
 
+  const selectedProject = projects.find((project) => project.id === projectId);
+
   return (
     <div className="w-full max-w-[500px] flex flex-col gap-15 p-6">
       <div className="flex flex-col items-start gap-8">
@@ -318,6 +322,31 @@ const AllTasks = () => {
             placeholder="Description"
             required
           />
+          <Select
+            value={projectId === null ? null : String(projectId)}
+            onValueChange={(value) => {
+              if (value !== null) {
+                setProjectId(Number(value));
+              }
+            }}>
+            <SelectTrigger className="w-full capitalize">
+              <SelectValue placeholder="Select a project">
+                {selectedProject?.name}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Projects</SelectLabel>
+                {projects.map((item) => {
+                  return (
+                    <SelectItem key={item.id} value={String(item.id)}>
+                      {item.name}
+                    </SelectItem>
+                  );
+                })}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
           <Select
             value={priority}
             onValueChange={(value) => {
